@@ -1,0 +1,91 @@
+import { cn } from "@/lib/utils";
+
+/** Circular progress. A null value renders an empty ring and a dash, never a made-up number. */
+export function ProgressRing({ value, size = 132, stroke = 8, label }: { value: number | null; size?: number; stroke?: number; label: string }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const shown = value ?? 0;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={value === null ? `${label}: no data` : `${label}: ${value}%`}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-track" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          className="stroke-primary transition-[stroke-dashoffset] duration-700 ease-out"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c - (c * Math.min(shown, 100)) / 100}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-3xl font-light tabular-nums tracking-tight">
+          {value === null ? "–" : value}
+          {value === null ? null : <span className="text-base text-muted-foreground">%</span>}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function ProgressBar({ value, className }: { value: number | null; className?: string }) {
+  return (
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-track", className)} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? 0}>
+      <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${Math.min(value ?? 0, 100)}%` }} />
+    </div>
+  );
+}
+
+export interface Bar {
+  key: string;
+  label: string;
+  /** 0 to max, or null when there is no data for this slot. */
+  value: number | null;
+  title: string;
+  highlight?: boolean;
+}
+
+/** Bar chart drawn from real values only. Slots without data show as a faint tick. */
+export function BarChart({ bars, max = 100, height = 96, showLabels = true }: { bars: Bar[]; max?: number; height?: number; showLabels?: boolean }) {
+  const top = Math.max(max, 1);
+  return (
+    <div>
+      <div className="flex items-end gap-1" style={{ height }} role="img" aria-label={bars.map((b) => b.title).join(". ")}>
+        {bars.map((b) => (
+          <div key={b.key} className="flex h-full min-w-0 flex-1 items-end" title={b.title}>
+            <div
+              className={cn(
+                "w-full rounded-t-sm transition-[height] duration-700 ease-out",
+                b.value === null ? "bg-track" : b.highlight ? "bg-primary" : "bg-primary/45",
+              )}
+              style={{ height: b.value === null ? 2 : `${Math.max((Math.min(b.value, top) / top) * 100, b.value > 0 ? 4 : 2)}%` }}
+            />
+          </div>
+        ))}
+      </div>
+      {showLabels ? (
+        <div className="mt-2 flex gap-1">
+          {bars.map((b) => (
+            <span key={b.key} className={cn("min-w-0 flex-1 truncate text-center text-[10px] tabular-nums", b.highlight ? "text-foreground" : "text-muted-foreground")}>
+              {b.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Up, down or unchanged against an earlier period. Hidden when either side has no data. */
+export function Delta({ current, previous, unit = "", suffix }: { current: number | null; previous: number | null; unit?: string; suffix: string }) {
+  if (current === null || previous === null) return <span className="text-xs text-muted-foreground">No earlier data to compare</span>;
+  const diff = Math.round((current - previous) * 10) / 10;
+  return (
+    <span className={cn("text-xs tabular-nums", diff > 0 ? "text-success" : diff < 0 ? "text-destructive" : "text-muted-foreground")}>
+      {diff > 0 ? "▲" : diff < 0 ? "▼" : "•"} {diff === 0 ? "Same as" : `${Math.abs(diff)}${unit} ${diff > 0 ? "more than" : "less than"}`} {suffix}
+    </span>
+  );
+}
