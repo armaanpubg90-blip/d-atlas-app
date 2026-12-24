@@ -38,3 +38,4 @@ use the editor.
 - Signed-in pages live under `src/routes/_authenticated/`; the only auth listener is in `src/routes/__root.tsx`. Why: a second gate or listener causes redirect loops.
 - Wellness rows carry `source` and `external_id`; importers (e.g. Health Connect from a future Android app) write through the shapes in `src/lib/wellness-sources.ts`. No simulated device sync. Why: keeps manual and imported records separate and de-duplicated.
 - Installability is manifest-only (no service worker). Why: offline was not requested and service workers break previews.
+- AI text is generated in a server function (`src/lib/*.functions.ts`) from facts built by a pure function in `src/lib/report.ts`, and saved with the caller's own access; a month with no records never calls the AI. Why: the model must only see, and only restate, what was actually saved.

@@ -1,15 +1,18 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { addMonths, format, parse, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { ChevronLeft, ChevronRight, Copy, LineChart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, LineChart, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { BarChart, Delta, ProgressBar, ProgressRing } from "@/components/app/charts";
 import { Card, CardTitle, Empty, LoadError, LoadingBlocks, PageHeader, Stat } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useDataset } from "@/lib/data";
+import { keys, useDataset, useLessons, useMonthJournal, useReflection } from "@/lib/data";
 import { fromKey, keysBetween, shiftKey, shortDate, todayKey, toKey } from "@/lib/dates";
-import { buildReport } from "@/lib/report";
+import { writeMonthlyReflection } from "@/lib/reflection.functions";
+import { buildReflectionFacts, buildReport } from "@/lib/report";
 import { dayProgress, habitRate, habitStreak, monthSummary, overallStreak, rangeProgress, type Dataset, type Index, type MonthSummary } from "@/lib/stats";
 
 const TABS = ["overview", "month", "report"] as const;
@@ -329,6 +332,7 @@ function MonthReport({ cur, prev, month }: { cur: MonthSummary; prev: MonthSumma
 
   return (
     <div className="space-y-4">
+      <MonthReflection cur={cur} prev={prev} month={month} />
       <article className="surface p-6">
         <p className="eyebrow">Monthly report</p>
         <h2 className="font-display mt-2 text-3xl">{label}</h2>
@@ -361,5 +365,84 @@ function MonthReport({ cur, prev, month }: { cur: MonthSummary; prev: MonthSumma
       </Button>
       <p className="px-1 text-xs text-muted-foreground">Written from your saved records only. Missing data is reported as missing.</p>
     </div>
+  );
+}
+
+function MonthReflection({ cur, prev, month }: { cur: MonthSummary; prev: MonthSummary; month: Date }) {
+  const label = format(month, "MMMM yyyy");
+  const monthKey = format(month, "yyyy-MM");
+  const qc = useQueryClient();
+  const saved = useReflection(monthKey);
+  const journal = useMonthJournal(cur.start, cur.end);
+  const lessons = useLessons();
+  const write = useServerFn(writeMonthlyReflection);
+
+  const facts =
+    journal.data && lessons.data
+      ? buildReflectionFacts(cur, prev, label, format(subMonths(month, 1), "MMMM yyyy"), { journal: journal.data, bookLessons: lessons.data })
+      : undefined;
+
+  const generate = useMutation({
+    mutationFn: async (text: string) => {
+      const res = await write({ data: { month: monthKey, label, facts: text } });
+      if (!res.ok) throw new Error(res.error);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.reflections }),
+  });
+
+  const loadError = saved.error ?? journal.error ?? lessons.error;
+  const loading = saved.isLoading || journal.isLoading || lessons.isLoading;
+  const text = saved.data?.content;
+
+  return (
+    <Card>
+      <CardTitle aside={saved.data ? `Written ${format(new Date(saved.data.generated_at), "d MMM yyyy")}` : undefined}>Monthly reflection</CardTitle>
+      {loadError ? (
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">The reflection couldn't be loaded.</p>
+          <Button variant="outline" onClick={() => [saved, journal, lessons].forEach((q) => void q.refetch())}>
+            Try again
+          </Button>
+        </div>
+      ) : loading || facts === undefined ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : (
+        <div className="space-y-4">
+          {text ? (
+            <div className="animate-rise space-y-3">
+              {text.split(/\n\s*\n/).map((para) => (
+                <p key={para} className="text-sm leading-relaxed text-foreground/90">
+                  {para}
+                </p>
+              ))}
+            </div>
+          ) : facts === null ? (
+            <p className="text-sm text-muted-foreground">
+              {cur.isFuture ? `${label} has not started yet.` : `Nothing was recorded in ${label}, so there is nothing to reflect on.`}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Get a short written reflection on {label}, based only on the habits, journal, reading and wellness records you saved.</p>
+          )}
+
+          {generate.isPending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Writing your reflection… this can take up to a minute.
+            </p>
+          ) : null}
+          {generate.error && !generate.isPending ? (
+            <p role="alert" className="text-sm text-destructive">
+              {generate.error.message}
+            </p>
+          ) : null}
+
+          {facts !== null ? (
+            <Button variant={text ? "outline" : "default"} className="w-full" disabled={generate.isPending} onClick={() => generate.mutate(facts)}>
+              <Sparkles aria-hidden="true" /> {text ? "Write it again" : "Write my reflection"}
+            </Button>
+          ) : null}
+          <p className="text-xs text-muted-foreground">Written by AI from your saved records only. It is saved here until you write it again.</p>
+        </div>
+      )}
+    </Card>
   );
 }

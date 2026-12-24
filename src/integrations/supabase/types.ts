@@ -237,6 +237,34 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_reflections: {
+        Row: {
+          content: string
+          created_at: string
+          generated_at: string
+          id: string
+          month: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          generated_at?: string
+          id?: string
+          month: string
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          generated_at?: string
+          id?: string
+          month?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string

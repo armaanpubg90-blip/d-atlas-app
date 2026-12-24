@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildReport } from "@/lib/report";
+import { buildReflectionFacts, buildReport } from "@/lib/report";
 import { pickNextQuote, QUOTES } from "@/lib/quotes";
 import { buildIndex, dayProgress, habitStreak, monthSummary, overallStreak, type Dataset } from "@/lib/stats";
 
@@ -93,5 +93,33 @@ describe("quote rotation", () => {
     const next = pickNextQuote(all, 40, () => 0);
     expect(next.quote.id).not.toBe(40);
     expect(next.seen).toEqual([next.quote.id]);
+  });
+});
+
+describe("monthly reflection facts", () => {
+  const march = new Date(2026, 2, 1);
+  const notes = {
+    journal: [
+      { entry_date: "2026-03-05", title: "Good day", content: "", achievements: "Ran 5 km", lessons: "", improvements: "" },
+      { entry_date: "2026-02-20", title: "February note", content: "", achievements: "", lessons: "", improvements: "" },
+    ],
+    bookLessons: [{ created_at: "2026-03-06T10:00:00", content: "Small steps compound" }],
+  };
+
+  it("gives nothing to reflect on when the month has no records", () => {
+    const cur = monthSummary(empty, buildIndex(empty), march, "2026-03-31");
+    expect(buildReflectionFacts(cur, cur, "March 2026", "February 2026", notes)).toBeNull();
+  });
+
+  it("includes only that month's saved numbers and notes", () => {
+    const ds: Dataset = { ...empty, habits: [habit("a", "2026-03-01")], completions: [done("a", "2026-03-05")], journalDates: ["2026-03-05"] };
+    const idx = buildIndex(ds);
+    const cur = monthSummary(ds, idx, march, "2026-03-10");
+    const prev = monthSummary(ds, idx, new Date(2026, 1, 1), "2026-03-10");
+    const facts = buildReflectionFacts(cur, prev, "March 2026", "February 2026", notes) ?? "";
+    expect(facts).toContain("1 habit check-in out of 10 scheduled");
+    expect(facts).toContain("Ran 5 km");
+    expect(facts).toContain("Small steps compound");
+    expect(facts).not.toContain("February note");
   });
 });

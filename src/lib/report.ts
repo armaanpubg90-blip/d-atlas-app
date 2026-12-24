@@ -1,3 +1,4 @@
+import { toKey } from "./dates";
 import type { MonthSummary } from "./stats";
 
 export interface ReportSection {
@@ -13,17 +14,16 @@ function compareLine(label: string, cur: number, prev: number, unit = ""): strin
   return `${label}: ${cur}${unit} against ${prev}${unit} the month before (${signed(Math.round((cur - prev) * 10) / 10, unit)}).`;
 }
 
+/** True when the month has anything saved to report or reflect on. */
+export const hasRecords = (m: MonthSummary): boolean =>
+  !m.isFuture && (m.progress.total > 0 || m.journalEntries > 0 || m.readingSessions > 0 || m.sleepNights > 0 || m.activitySessions > 0);
+
 /**
  * Builds the written monthly report from saved records only.
  * Anything without records is reported as missing rather than estimated.
  */
 export function buildReport(cur: MonthSummary, prev: MonthSummary, label: string, prevLabel: string): ReportSection[] {
-  const hasAnything =
-    cur.progress.total > 0 ||
-    cur.journalEntries > 0 ||
-    cur.readingSessions > 0 ||
-    cur.sleepNights > 0 ||
-    cur.activitySessions > 0;
+  const hasAnything = hasRecords(cur);
 
   if (cur.isFuture) {
     return [{ title: "Overall summary", lines: [`${label} has not started yet, so there is nothing to report.`] }];
@@ -166,4 +166,51 @@ export function buildReport(cur: MonthSummary, prev: MonthSummary, label: string
     { title: "Compared with the month before", lines: comparison },
     { title: "Areas needing improvement", lines: areas },
   ];
+}
+
+export interface ReflectionNotes {
+  journal: { entry_date: string; title: string; content: string; achievements: string; lessons: string; improvements: string }[];
+  bookLessons: { created_at: string; content: string }[];
+}
+
+const MAX_JOURNAL = 20;
+const MAX_LESSONS = 15;
+const MAX_FACTS = 12000;
+const clip = (s: string, max: number) => {
+  const t = s.replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max)}…` : t;
+};
+
+/**
+ * The only material the AI reflection is written from: the calculated report lines plus the
+ * user's own journal notes and book lessons for that month. Returns null when the month has
+ * no records, so no reflection is ever written about nothing.
+ */
+export function buildReflectionFacts(cur: MonthSummary, prev: MonthSummary, label: string, prevLabel: string, notes: ReflectionNotes): string | null {
+  if (!hasRecords(cur)) return null;
+  const inMonth = (d: string) => d >= cur.start && d <= cur.through;
+  const out: string[] = [];
+  for (const s of buildReport(cur, prev, label, prevLabel)) out.push(`## ${s.title}`, ...s.lines.map((l) => `- ${l}`), "");
+
+  const journal = notes.journal.filter((j) => inMonth(j.entry_date)).sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
+  out.push("## Journal notes written by the user");
+  if (journal.length === 0) out.push("- None this month.");
+  for (const j of journal.slice(0, MAX_JOURNAL)) {
+    const parts = [
+      j.title && `title: ${clip(j.title, 80)}`,
+      j.content && `entry: ${clip(j.content, 300)}`,
+      j.achievements && `achievements: ${clip(j.achievements, 200)}`,
+      j.lessons && `lessons: ${clip(j.lessons, 200)}`,
+      j.improvements && `to improve: ${clip(j.improvements, 200)}`,
+    ].filter(Boolean);
+    out.push(`- ${j.entry_date} — ${parts.length ? parts.join("; ") : "empty entry"}`);
+  }
+  if (journal.length > MAX_JOURNAL) out.push(`- (${journal.length - MAX_JOURNAL} earlier entries not included)`);
+
+  const lessons = notes.bookLessons.filter((l) => inMonth(toKey(new Date(l.created_at))));
+  out.push("", "## Lessons the user saved from books");
+  if (lessons.length === 0) out.push("- None this month.");
+  for (const l of lessons.slice(0, MAX_LESSONS)) out.push(`- ${clip(l.content, 200)}`);
+
+  return out.join("\n").slice(0, MAX_FACTS);
 }

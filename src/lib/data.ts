@@ -17,6 +17,7 @@ export type ActivityLog = Tables<"activity_logs">;
 export type Book = Tables<"books">;
 export type ReadingSession = Tables<"reading_sessions">;
 export type BookLesson = Tables<"book_lessons">;
+export type MonthlyReflection = Pick<Tables<"monthly_reflections">, "month" | "content" | "generated_at">;
 
 /** Statistics look back this far; older records stay saved but are not loaded for charts. */
 const HISTORY_DAYS = 400;
@@ -62,6 +63,7 @@ export const keys = {
   books: ["books"] as QueryKey,
   sessions: ["sessions"] as QueryKey,
   lessons: ["lessons"] as QueryKey,
+  reflections: ["reflections"] as QueryKey,
 };
 
 /* ---------- reads ---------- */
@@ -219,6 +221,35 @@ export const useLessons = () =>
           .order("id")
           .range(a, b),
       ),
+  });
+
+export type JournalNote = Pick<JournalEntry, "entry_date" | "title" | "content" | "achievements" | "lessons" | "improvements">;
+/** Journal text for one month (first and last day as local keys), for the monthly reflection. */
+export const useMonthJournal = (start: string, end: string) =>
+  useQuery({
+    queryKey: [...keys.journal, "month", start, end],
+    queryFn: () =>
+      readAll<JournalNote>((a, b) =>
+        supabase
+          .from("journal_entries")
+          .select("entry_date,title,content,achievements,lessons,improvements", { count: "exact" })
+          .gte("entry_date", start)
+          .lte("entry_date", end)
+          .order("entry_date")
+          .order("id")
+          .range(a, b),
+      ),
+  });
+
+/** The saved reflection for a month ("yyyy-MM"), or null when none has been written. */
+export const useReflection = (month: string) =>
+  useQuery({
+    queryKey: [...keys.reflections, month],
+    queryFn: async (): Promise<MonthlyReflection | null> => {
+      const res = await supabase.from("monthly_reflections").select("month,content,generated_at").eq("month", month).maybeSingle();
+      if (res.error) throw new Error(res.error.message);
+      return res.data;
+    },
   });
 
 /** Everything the dashboard, analytics and reports calculate from. */
