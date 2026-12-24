@@ -49,15 +49,11 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<"confirm" | "reset" | null>(null);
 
-  // Leaves this screen as soon as a session exists, whichever way the person signed in.
+  // Already signed in (or just returned from Google or Lovable): go straight to the dashboard.
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session) void navigate({ to: "/home", replace: true });
     });
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session && event !== "PASSWORD_RECOVERY") void navigate({ to: "/home", replace: true });
-    });
-    return () => data.subscription.unsubscribe();
   }, [navigate]);
 
   const submit = async () => {
@@ -67,6 +63,7 @@ function AuthPage() {
       if (mode === "signin") {
         const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (e) setError(e.message === "Email not confirmed" ? "Confirm your email first. Open the link we sent you, then sign in." : e.message);
+        else void navigate({ to: "/home", replace: true });
       } else if (mode === "signup") {
         if (password.length < 8) {
           setError("Use at least 8 characters for your password.");
@@ -79,6 +76,7 @@ function AuthPage() {
         });
         if (e) setError(e.message);
         else if (!data.session) setSent("confirm");
+        else void navigate({ to: "/home", replace: true });
       } else {
         const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -95,6 +93,7 @@ function AuthPage() {
     setError(null);
     const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: `${window.location.origin}/auth` });
     if (result.error) toast.error("Sign-in didn't complete", { description: result.error.message });
+    else if (!result.redirected) void navigate({ to: "/home", replace: true });
   };
 
   const titles: Record<Mode, { title: string; text: string; cta: string }> = {

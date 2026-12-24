@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ChevronRight, HeartPulse, LogOut, Smartphone, Watch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function ProfilePage() {
   const { user } = Route.useRouteContext();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const profile = useProfile();
   const update = useUpdateProfile();
   const [name, setName] = useState("");
@@ -159,7 +162,13 @@ function ProfilePage() {
             disabled={signingOut}
             onClick={() => {
               setSigningOut(true);
-              void supabase.auth.signOut().finally(() => setSigningOut(false));
+              void (async () => {
+                await queryClient.cancelQueries();
+                queryClient.clear();
+                await supabase.auth.signOut();
+                window.sessionStorage.removeItem("lifeos-quote-session");
+                void navigate({ to: "/auth", replace: true });
+              })();
             }}
           >
             <LogOut aria-hidden="true" /> {signingOut ? "Signing out…" : "Sign out"}

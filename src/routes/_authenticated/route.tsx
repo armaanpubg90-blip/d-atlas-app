@@ -1,7 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { BookOpen, HeartPulse, Home, LineChart, ListChecks, NotebookPen, UserRound, type LucideIcon } from "lucide-react";
-import { useEffect } from "react";
 
 import { BrandMark } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,9 +8,9 @@ export const Route = createFileRoute("/_authenticated")({
   // The session lives in the browser, so the gate and everything behind it run there.
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: "/auth" });
-    return { user: { id: data.session.user.id, email: data.session.user.email ?? "" } };
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+    return { user: { id: data.user.id, email: data.user.email ?? "" } };
   },
   component: AppShell,
 });
@@ -42,18 +40,6 @@ const RAIL: NavItem[] = [
 ];
 
 function AppShell() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
-        queryClient.clear();
-        void navigate({ to: "/auth" });
-      }
-    });
-    return () => data.subscription.unsubscribe();
-  }, [navigate, queryClient]);
 
   return (
     <div className="min-h-dvh bg-background">

@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All statistics, streaks and the monthly report are pure functions in `src/lib/stats.ts` and `src/lib/report.ts`, tested in `src/test/stats.test.ts`; screens never compute them inline. Why: one source of truth for numbers the user trusts.
+- A statistic with no underlying records is `null` and renders as "–" or a "no data" sentence, never 0% or an estimate. Why: the product promise is that nothing is fabricated.
+- Calendar days are local `yyyy-MM-dd` strings via `src/lib/dates.ts`; never derive a day from a UTC timestamp. Why: month and streak maths must match the user's own calendar.
+- Data access goes through the hooks in `src/lib/data.ts` (browser client + row-level security, paged reads). Why: every table is private per user and responses are capped.
+- Signed-in pages live under `src/routes/_authenticated/`; the only auth listener is in `src/routes/__root.tsx`. Why: a second gate or listener causes redirect loops.
+- Wellness rows carry `source` and `external_id`; importers (e.g. Health Connect from a future Android app) write through the shapes in `src/lib/wellness-sources.ts`. No simulated device sync. Why: keeps manual and imported records separate and de-duplicated.
+- Installability is manifest-only (no service worker). Why: offline was not requested and service workers break previews.

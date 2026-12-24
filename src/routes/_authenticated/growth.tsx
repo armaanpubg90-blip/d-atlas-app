@@ -98,6 +98,7 @@ function MonthNav({ month, max, onChange }: { month: Date; max: Date; onChange: 
   );
 }
 
+const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 const show = (pct: number | null) => (pct === null ? "–" : `${pct}%`);
 const avgOf = (xs: number[]): number | null => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
 
@@ -267,9 +268,9 @@ function MonthDashboard({ cur, prev, month, today }: { cur: MonthSummary; prev: 
 
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Habits completed" value={cur.progress.habitsDone} hint={cur.progress.habitsDue ? `of ${cur.progress.habitsDue} check-ins` : "None scheduled"} />
-        <Stat label="Pages read" value={cur.pagesRead} hint={`${cur.readingSessions} sessions`} />
-        <Stat label="Journal entries" value={cur.journalEntries} hint={`${cur.journalDays} days written`} />
-        <Stat label="Wellness days" value={cur.wellnessDays} hint={`${cur.sleepNights} nights · ${cur.activitySessions} activities`} />
+        <Stat label="Pages read" value={cur.pagesRead} hint={n(cur.readingSessions, "session")} />
+        <Stat label="Journal entries" value={cur.journalEntries} hint={`${n(cur.journalDays, "day")} written`} />
+        <Stat label="Wellness days" value={cur.wellnessDays} hint={`${n(cur.sleepNights, "night")} · ${n(cur.activitySessions, "activity", "activities")}`} />
       </div>
 
       <Card>
