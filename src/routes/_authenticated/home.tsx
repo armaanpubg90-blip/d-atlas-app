@@ -13,7 +13,7 @@ import { pickNextQuote, quoteById, type Quote } from "@/lib/quotes";
 import { dayProgress, isDone, overallStreak } from "@/lib/stats";
 
 export const Route = createFileRoute("/_authenticated/home")({
-  head: () => ({ meta: [{ title: "Home — LIFE OS" }, { name: "description", content: "Your day at a glance: habits, tasks, streak and weekly progress." }] }),
+  head: () => ({ meta: [{ title: "Home — D-Atlas" }, { name: "description", content: "Your day at a glance: habits, tasks, streak and weekly progress." }] }),
   component: HomePage,
 });
 

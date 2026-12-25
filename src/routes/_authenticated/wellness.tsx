@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Activity, HeartPulse, Moon, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { ProgressRing } from "@/components/app/charts";
 import { HabitDialog } from "@/components/app/habit-dialog";
 import { Card, CheckToggle, ConfirmDelete, Empty, Field, FormDialog, LoadError, LoadingBlocks, PageHeader, Stat } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -23,21 +24,23 @@ import {
   type SleepLog,
 } from "@/lib/data";
 import { prettyDate, shiftKey, todayKey } from "@/lib/dates";
+import { SLEEP_GOAL_HOURS, sleepSummary, type SleepRange } from "@/lib/stats";
+import { cn } from "@/lib/utils";
 
 const TABS = ["sleep", "activity", "habits"] as const;
 type Tab = (typeof TABS)[number];
+const RANGES = ["day", "week", "month"] as const satisfies readonly SleepRange[];
+const RANGE_TITLE: Record<SleepRange, string> = { day: "Last night", week: "7-day average", month: "30-day average" };
 
 export const Route = createFileRoute("/_authenticated/wellness")({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => {
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; range?: SleepRange } => {
     const tab = TABS.find((t) => t === s["tab"]);
-    return tab && tab !== "sleep" ? { tab } : {};
+    const range = RANGES.find((r) => r === s["range"]);
+    return { ...(tab && tab !== "sleep" ? { tab } : {}), ...(range && range !== "day" ? { range } : {}) };
   },
-  head: () => ({ meta: [{ title: "Wellness — LIFE OS" }, { name: "description", content: "Log sleep, physical activity and exercise sessions, and keep daily wellness habits." }] }),
+  head: () => ({ meta: [{ title: "Wellness — D-Atlas" }, { name: "description", content: "Log sleep, physical activity and exercise sessions, and keep daily wellness habits." }] }),
   component: WellnessPage,
 });
-
-const round1 = (n: number) => Math.round(n * 10) / 10;
-const average = (xs: number[]): number | null => (xs.length ? round1(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 
 /** Hours between bedtime and wake time, across midnight when needed. */
 function hoursBetween(bed: string, wake: string): number | null {
@@ -77,6 +80,8 @@ function WellnessPage() {
 }
 
 function SleepTab() {
+  const { range = "day" } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const sleep = useSleep();
   const save = useSaveSleep();
   const remove = useDeleteSleep();
@@ -103,24 +108,68 @@ function SleepTab() {
     });
 
   const rows = sleep.data ?? [];
-  const within = (days: number) => rows.filter((r) => r.sleep_date > shiftKey(today, -days)).map((r) => Number(r.hours));
   const hours = Number(form.hours);
   const valid = form.hours !== "" && hours > 0 && hours <= 24;
 
   if (sleep.error) return <LoadError error={sleep.error} onRetry={() => void sleep.refetch()} />;
   if (sleep.isLoading) return <LoadingBlocks />;
 
-  const avg7 = average(within(7));
-  const avg30 = average(within(30));
+  const summary = sleepSummary(
+    rows.map((r) => ({ sleep_date: r.sleep_date, hours: Number(r.hours) })),
+    today,
+    range,
+  );
+  const lastNight = rows.find((r) => r.sleep_date === today) ?? null;
+  const detail =
+    range !== "day"
+      ? `${summary.nights} of ${summary.span} nights logged`
+      : !lastNight
+        ? "Not logged yet"
+        : lastNight.bedtime && lastNight.wake_time
+          ? `${lastNight.bedtime.slice(0, 5)} to ${lastNight.wake_time.slice(0, 5)}`
+          : prettyDate(today);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <Stat label="7-day average" value={avg7 === null ? "–" : `${avg7} h`} hint={`${within(7).length} of 7 nights logged`} />
-        <Stat label="30-day average" value={avg30 === null ? "–" : `${avg30} h`} hint={`${within(30).length} of 30 nights logged`} />
-      </div>
+      <Card>
+        <div className="mb-6 grid grid-cols-3 gap-1 rounded-full border border-border p-1" role="group" aria-label="Sleep period">
+          {RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={range === r}
+              onClick={() => void navigate({ to: ".", search: r === "day" ? {} : { range: r }, replace: true })}
+              className={cn(
+                "h-9 rounded-full text-xs font-medium capitalize transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                range === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col items-center text-center">
+          <ProgressRing
+            value={summary.pct}
+            size={184}
+            stroke={8}
+            label={summary.hours === null ? `${RANGE_TITLE[range]}: no sleep logged` : `${RANGE_TITLE[range]}: ${summary.hours} hours, ${summary.pct}% of the ${SLEEP_GOAL_HOURS} hour goal`}
+          >
+            <span className="text-4xl font-light tabular-nums tracking-tight">
+              {summary.hours === null ? "–" : summary.hours}
+              {summary.hours === null ? null : <span className="text-lg text-muted-foreground"> h</span>}
+            </span>
+            <span className="mt-1 text-xs text-muted-foreground">{summary.pct === null ? "No sleep logged" : `${summary.pct}% of ${SLEEP_GOAL_HOURS} h goal`}</span>
+          </ProgressRing>
+          <p className="mt-5 text-sm font-medium">{RANGE_TITLE[range]}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+        </div>
+        <Button className="mt-5 w-full" onClick={() => openForm(lastNight)}>
+          {lastNight ? <Pencil aria-hidden="true" /> : <Moon aria-hidden="true" />} {lastNight ? "Edit last night" : "Log last night"}
+        </Button>
+      </Card>
       <Button className="w-full" variant="secondary" onClick={() => openForm(null)}>
-        <Plus aria-hidden="true" /> Log sleep
+        <Plus aria-hidden="true" /> Log another night
       </Button>
       <Card className="p-0">
         {rows.length === 0 ? (

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildReflectionFacts, buildReport } from "@/lib/report";
 import { pickNextQuote, QUOTES } from "@/lib/quotes";
-import { buildIndex, dayProgress, habitStreak, monthSummary, overallStreak, type Dataset } from "@/lib/stats";
+import { buildIndex, dayProgress, habitStreak, monthSummary, overallStreak, sleepSummary, type Dataset } from "@/lib/stats";
 
 const empty: Dataset = { habits: [], completions: [], tasks: [], journalDates: [], sleep: [], activities: [], sessions: [], lessons: [] };
 const habit = (id: string, created: string) => ({ id, name: id, created_at: `${created}T08:00:00` });
@@ -121,5 +121,28 @@ describe("monthly reflection facts", () => {
     expect(facts).toContain("Ran 5 km");
     expect(facts).toContain("Small steps compound");
     expect(facts).not.toContain("February note");
+  });
+});
+
+describe("sleep circle", () => {
+  const nights = [
+    { sleep_date: "2026-03-10", hours: 6 },
+    { sleep_date: "2026-03-08", hours: 8 },
+    { sleep_date: "2026-02-20", hours: 7 },
+    { sleep_date: "2026-01-01", hours: 2 },
+  ];
+
+  it("shows no hours and no percentage when no night is logged", () => {
+    expect(sleepSummary([], "2026-03-10", "day")).toMatchObject({ hours: null, pct: null, nights: 0 });
+    expect(sleepSummary(nights, "2026-03-11", "day")).toMatchObject({ hours: null, pct: null });
+  });
+
+  it("measures last night against the 8 hour goal", () => {
+    expect(sleepSummary(nights, "2026-03-10", "day")).toMatchObject({ hours: 6, pct: 75, nights: 1, span: 1 });
+  });
+
+  it("averages only the logged nights of the last 7 and 30 days", () => {
+    expect(sleepSummary(nights, "2026-03-10", "week")).toMatchObject({ hours: 7, pct: 88, nights: 2, span: 7 });
+    expect(sleepSummary(nights, "2026-03-10", "month")).toMatchObject({ hours: 7, pct: 88, nights: 3, span: 30 });
   });
 });

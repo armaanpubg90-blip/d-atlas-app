@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
+
 import { cn } from "@/lib/utils";
 
 /** Circular progress. A null value renders an empty ring and a dash, never a made-up number. */
-export function ProgressRing({ value, size = 132, stroke = 8, label }: { value: number | null; size?: number; stroke?: number; label: string }) {
+export function ProgressRing({ value, size = 132, stroke = 8, label, children }: { value: number | null; size?: number; stroke?: number; label: string; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const shown = value ?? 0;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={value === null ? `${label}: no data` : `${label}: ${value}%`}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={children ? label : value === null ? `${label}: no data` : `${label}: ${value}%`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-track" strokeWidth={stroke} />
         <circle
@@ -22,10 +24,12 @@ export function ProgressRing({ value, size = 132, stroke = 8, label }: { value: 
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-light tabular-nums tracking-tight">
-          {value === null ? "–" : value}
-          {value === null ? null : <span className="text-base text-muted-foreground">%</span>}
-        </span>
+        {children ?? (
+          <span className="text-3xl font-light tabular-nums tracking-tight">
+            {value === null ? "–" : value}
+            {value === null ? null : <span className="text-base text-muted-foreground">%</span>}
+          </span>
+        )}
       </div>
     </div>
   );

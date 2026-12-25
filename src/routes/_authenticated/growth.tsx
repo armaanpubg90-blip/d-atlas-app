@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/growth")({
       ...(typeof month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? { month } : {}),
     };
   },
-  head: () => ({ meta: [{ title: "Growth — LIFE OS" }, { name: "description", content: "Analytics and monthly reports calculated from your saved habits, journal, reading and wellness records." }] }),
+  head: () => ({ meta: [{ title: "Growth — D-Atlas" }, { name: "description", content: "Analytics and monthly reports calculated from your saved habits, journal, reading and wellness records." }] }),
   component: GrowthPage,
 });
 
@@ -328,7 +328,7 @@ function MonthDashboard({ cur, prev, month, today }: { cur: MonthSummary; prev: 
 function MonthReport({ cur, prev, month }: { cur: MonthSummary; prev: MonthSummary; month: Date }) {
   const label = format(month, "MMMM yyyy");
   const sections = buildReport(cur, prev, label, format(subMonths(month, 1), "MMMM yyyy"));
-  const text = [`LIFE OS — Monthly report, ${label}`, "", ...sections.flatMap((s) => [s.title.toUpperCase(), ...s.lines.map((l) => `- ${l}`), ""])].join("\n");
+  const text = [`D-Atlas — Monthly report, ${label}`, "", ...sections.flatMap((s) => [s.title.toUpperCase(), ...s.lines.map((l) => `- ${l}`), ""])].join("\n");
 
   return (
     <div className="space-y-4">

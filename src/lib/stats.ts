@@ -272,3 +272,35 @@ export function monthSummary(ds: Dataset, idx: Index, month: Date, today: string
 }
 
 export const previousMonth = (month: Date): Date => subMonths(month, 1);
+
+export const SLEEP_GOAL_HOURS = 8;
+export type SleepRange = "day" | "week" | "month";
+const SLEEP_SPAN: Record<SleepRange, number> = { day: 1, week: 7, month: 30 };
+
+export interface SleepSummary {
+  /** Average hours over the logged nights in the period, or null when none are logged. */
+  hours: number | null;
+  /** Hours as a share of the goal, or null when no night is logged. */
+  pct: number | null;
+  nights: number;
+  span: number;
+}
+
+/** Sleep for the period ending today: last night, the last 7 days or the last 30 days. Only logged nights count. */
+export function sleepSummary(
+  sleep: Pick<SleepLike, "sleep_date" | "hours">[],
+  today: string,
+  range: SleepRange,
+  goal: number = SLEEP_GOAL_HOURS,
+): SleepSummary {
+  const span = SLEEP_SPAN[range];
+  const from = shiftKey(today, -span);
+  const logged = sleep.filter((s) => s.sleep_date > from && s.sleep_date <= today);
+  const hours = avg(logged.map((s) => Number(s.hours)));
+  return {
+    hours,
+    pct: hours === null ? null : Math.round((hours / goal) * 100),
+    nights: new Set(logged.map((s) => s.sleep_date)).size,
+    span,
+  };
+}

@@ -83,18 +83,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "LIFE OS — Build yourself. Track your evolution." },
+      { title: "D-Atlas — Build yourself. Track your evolution." },
       {
         name: "description",
         content:
-          "LIFE OS is a personal operating system for habits, journaling, wellness, reading and honest monthly progress reports.",
+          "D-Atlas is a personal operating system for habits, journaling, wellness, reading and honest monthly progress reports.",
       },
       { name: "theme-color", content: "#0f0f11" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "LIFE OS" },
-      { property: "og:title", content: "LIFE OS — Build yourself. Track your evolution." },
+      { name: "apple-mobile-web-app-title", content: "D-Atlas" },
+      { property: "og:title", content: "D-Atlas — Build yourself. Track your evolution." },
       {
         property: "og:description",
         content:

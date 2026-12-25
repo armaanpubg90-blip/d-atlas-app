@@ -10,11 +10,11 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Choose a new password — LIFE OS" },
-      { name: "description", content: "Set a new password for your LIFE OS account." },
+      { title: "Choose a new password — D-Atlas" },
+      { name: "description", content: "Set a new password for your D-Atlas account." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Choose a new password — LIFE OS" },
-      { property: "og:description", content: "Set a new password for your LIFE OS account." },
+      { property: "og:title", content: "Choose a new password — D-Atlas" },
+      { property: "og:description", content: "Set a new password for your D-Atlas account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -65,7 +65,7 @@ function ResetPassword() {
     <div className="flex min-h-dvh flex-col bg-background px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10">
       <Link to="/" className="flex items-center gap-3 self-start">
         <BrandMark />
-        <span className="text-sm font-medium tracking-[0.2em]">LIFE OS</span>
+        <span className="text-sm font-medium tracking-[0.2em]">D-Atlas</span>
       </Link>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
         <h1 className="font-display text-4xl">Choose a new password</h1>

@@ -26,7 +26,7 @@ import {
 import { prettyDate, shiftKey, todayKey } from "@/lib/dates";
 
 export const Route = createFileRoute("/_authenticated/reading")({
-  head: () => ({ meta: [{ title: "Reading — LIFE OS" }, { name: "description", content: "Track books, pages and reading sessions, and keep the lessons you learn." }] }),
+  head: () => ({ meta: [{ title: "Reading — D-Atlas" }, { name: "description", content: "Track books, pages and reading sessions, and keep the lessons you learn." }] }),
   component: ReadingPage,
 });
 
@@ -131,7 +131,7 @@ function ReadingPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         title={editing ? "Edit book" : "Add book"}
-        description="Total pages lets LIFE OS show how far through the book you are."
+        description="Total pages lets D-Atlas show how far through the book you are."
         submitting={saveBook.isPending}
         onSubmit={() => {
           const title = form.title.trim();

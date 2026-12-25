@@ -16,10 +16,10 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => (s["mode"] === "signup" ? { mode: "signup" } : {}),
   head: () => ({
     meta: [
-      { title: "Sign in — LIFE OS" },
-      { name: "description", content: "Sign in or create your LIFE OS account to track habits, journal, wellness and reading." },
-      { property: "og:title", content: "Sign in — LIFE OS" },
-      { property: "og:description", content: "Sign in or create your LIFE OS account." },
+      { title: "Sign in — D-Atlas" },
+      { name: "description", content: "Sign in or create your D-Atlas account to track habits, journal, wellness and reading." },
+      { property: "og:title", content: "Sign in — D-Atlas" },
+      { property: "og:description", content: "Sign in or create your D-Atlas account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -107,7 +107,7 @@ function AuthPage() {
     <div className="flex min-h-dvh flex-col bg-background px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10">
       <Link to="/" className="flex items-center gap-3 self-start">
         <BrandMark />
-        <span className="text-sm font-medium tracking-[0.2em]">LIFE OS</span>
+        <span className="text-sm font-medium tracking-[0.2em]">D-Atlas</span>
       </Link>
 
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { addMonths, endOfMonth, format, getDay, startOfMonth, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, Flame, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ProgressBar } from "@/components/app/charts";
 import { categoryLabel, HabitDialog } from "@/components/app/habit-dialog";
@@ -14,7 +14,7 @@ import { bestHabitStreak, habitRate, habitStreak, isDone, rangeProgress, type In
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/habits")({
-  head: () => ({ meta: [{ title: "Habits — LIFE OS" }, { name: "description", content: "Create habits, check them off daily and review streaks and consistency." }] }),
+  head: () => ({ meta: [{ title: "Habits — D-Atlas" }, { name: "description", content: "Create habits, check them off daily and review streaks and consistency." }] }),
   component: HabitsPage,
 });
 
@@ -165,6 +165,13 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
   const week = habitRate(index, habit, weekStart, today, today);
   const thisMonth = habitRate(index, habit, start, end, today);
   const canGoNext = toKey(addMonths(month, 1)) <= today;
+  const firstDay = index.habitStart.get(habit.id);
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    if (!picked) return;
+    const t = window.setTimeout(() => setPicked(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [picked]);
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -204,6 +211,7 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
             {days.map((day) => {
               const done = isDone(index, habit.id, day);
               const future = day > today;
+              const tracked = !future && (done || firstDay === undefined || day >= firstDay);
               return (
                 <button
                   key={day}
@@ -212,17 +220,31 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
                   aria-checked={done}
                   aria-label={format(fromKey(day), "EEEE d MMMM")}
                   disabled={future}
-                  onClick={() => toggle.mutate({ habitId: habit.id, day, done: !done })}
-                  className={cn(
-                    "aspect-square rounded-md border text-xs tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30",
-                    done ? "border-primary/40 bg-primary/20 text-primary" : "border-border text-muted-foreground hover:border-input",
-                    day === today ? "ring-1 ring-muted-foreground/40" : "",
-                  )}
+                  onClick={() => {
+                    setPicked(day);
+                    toggle.mutate({ habitId: habit.id, day, done: !done });
+                  }}
+                  className="group flex aspect-square items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {format(fromKey(day), "d")}
+                  <span className={cn("flex size-7 items-center justify-center rounded-full transition-transform duration-200 group-active:scale-90", day === today ? "ring-1 ring-primary/70" : "")}>
+                    <span
+                      className={cn(
+                        "rounded-full transition-all duration-300",
+                        done ? "size-4 bg-primary" : tracked ? "size-4 border border-muted-foreground/60" : "size-1.5 bg-muted-foreground/30",
+                      )}
+                    />
+                  </span>
                 </button>
               );
             })}
+          </div>
+          <p className="mt-2 h-4 text-center text-xs tabular-nums text-foreground" aria-live="polite">
+            {picked ? `${format(fromKey(picked), "EEE d MMMM")} · ${isDone(index, habit.id, picked) ? "Done" : "Not done"}` : ""}
+          </p>
+          <div className="mt-2 flex items-center justify-center gap-4 text-[11px] text-muted-foreground" aria-hidden="true">
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" /> Done</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-muted-foreground/60" /> Missed</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-muted-foreground/30" /> Not counted</span>
           </div>
           <div className="mt-4">
             <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
@@ -231,7 +253,7 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
             </div>
             <ProgressBar value={thisMonth.pct} />
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">Tap any past day to add or remove a record.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Tap any dot up to today to mark it done or not done.</p>
         </div>
 
         <div className="flex gap-2 border-t border-border pt-4">

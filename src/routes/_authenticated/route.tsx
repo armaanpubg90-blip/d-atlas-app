@@ -46,7 +46,7 @@ function AppShell() {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-card/40 px-4 py-6 lg:flex">
         <Link to="/home" className="mb-8 flex items-center gap-3 px-2">
           <BrandMark />
-          <span className="text-sm font-medium tracking-[0.2em]">LIFE OS</span>
+          <span className="text-sm font-medium tracking-[0.2em]">D-Atlas</span>
         </Link>
         <nav aria-label="Main" className="space-y-1">
           {RAIL.map(({ to, label, icon: Icon }) => (

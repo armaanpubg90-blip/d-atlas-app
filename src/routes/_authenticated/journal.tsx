@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/journal")({
     const q = s["q"];
     return typeof q === "string" && q !== "" ? { q } : {};
   },
-  head: () => ({ meta: [{ title: "Journal — LIFE OS" }, { name: "description", content: "Write daily entries with achievements, lessons and areas to improve, and search past entries." }] }),
+  head: () => ({ meta: [{ title: "Journal — D-Atlas" }, { name: "description", content: "Write daily entries with achievements, lessons and areas to improve, and search past entries." }] }),
   component: JournalPage,
 });
 

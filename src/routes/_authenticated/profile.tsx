@@ -12,7 +12,7 @@ import { useProfile, useUpdateProfile } from "@/lib/data";
 import { WELLNESS_SOURCES } from "@/lib/wellness-sources";
 
 export const Route = createFileRoute("/_authenticated/profile")({
-  head: () => ({ meta: [{ title: "Profile — LIFE OS" }, { name: "description", content: "Your LIFE OS account, settings and data sources." }] }),
+  head: () => ({ meta: [{ title: "Profile — D-Atlas" }, { name: "description", content: "Your D-Atlas account, settings and data sources." }] }),
   component: ProfilePage,
 });
 
@@ -125,7 +125,7 @@ function ProfilePage() {
             <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
               <Smartphone className="mt-0.5 size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
               <p className="text-sm leading-relaxed text-muted-foreground">
-                On Android, open LIFE OS in Chrome, tap the menu (⋮) and choose <span className="text-foreground">Add to Home screen</span> or <span className="text-foreground">Install app</span>. On iPhone, use Share, then Add to Home Screen. It needs an internet connection to load and save.
+                On Android, open D-Atlas in Chrome, tap the menu (⋮) and choose <span className="text-foreground">Add to Home screen</span> or <span className="text-foreground">Install app</span>. On iPhone, use Share, then Add to Home Screen. It needs an internet connection to load and save.
               </p>
             </div>
           </Card>

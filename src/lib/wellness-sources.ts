@@ -7,7 +7,7 @@
  *
  * Only "manual" is active. Android Health Connect is a native Android API that a
  * website cannot read; it needs an Android app with the Health Connect permissions.
- * A smartwatch such as the Zero Luna would reach LIFE OS through Health Connect, if
+ * A smartwatch such as the Zero Luna would reach D-Atlas through Health Connect, if
  * its companion app writes there. Nothing here simulates a sync.
  */
 export type WellnessSourceId = "manual" | "health_connect";

@@ -9,12 +9,12 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LIFE OS — Build yourself. Track your evolution." },
+      { title: "D-Atlas — Build yourself. Track your evolution." },
       {
         name: "description",
         content: "Track habits, journal daily, log sleep, exercise and reading, and get an honest monthly report built from your own records.",
       },
-      { property: "og:title", content: "LIFE OS — Build yourself. Track your evolution." },
+      { property: "og:title", content: "D-Atlas — Build yourself. Track your evolution." },
       {
         property: "og:description",
         content: "Track habits, journal daily, log sleep, exercise and reading, and get an honest monthly report built from your own records.",
@@ -50,7 +50,7 @@ function Landing() {
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <BrandMark />
-            <span className="text-sm font-medium tracking-[0.2em]">LIFE OS</span>
+            <span className="text-sm font-medium tracking-[0.2em]">D-Atlas</span>
           </div>
           <Button asChild variant="ghost" size="sm">
             <Link to="/auth">Sign in</Link>
