@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity, HeartPulse, Moon, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { ProgressRing } from "@/components/app/charts";
+import { SleepCircle, SLEEP_RANGES } from "@/components/app/sleep-circle";
 import { HabitDialog } from "@/components/app/habit-dialog";
 import { Card, CheckToggle, ConfirmDelete, Empty, Field, FormDialog, LoadError, LoadingBlocks, PageHeader, Stat } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -24,19 +24,16 @@ import {
   type SleepLog,
 } from "@/lib/data";
 import { prettyDate, shiftKey, todayKey } from "@/lib/dates";
-import { SLEEP_GOAL_HOURS, sleepSummary, type SleepRange } from "@/lib/stats";
-import { cn } from "@/lib/utils";
+import type { SleepRange } from "@/lib/stats";
 
 const TABS = ["sleep", "activity", "habits"] as const;
 type Tab = (typeof TABS)[number];
-const RANGES = ["day", "week", "month"] as const satisfies readonly SleepRange[];
-const RANGE_TITLE: Record<SleepRange, string> = { day: "Last night", week: "7-day average", month: "30-day average" };
 
 export const Route = createFileRoute("/_authenticated/wellness")({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab; range?: SleepRange } => {
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; range?: SleepRange; log?: true } => {
     const tab = TABS.find((t) => t === s["tab"]);
-    const range = RANGES.find((r) => r === s["range"]);
-    return { ...(tab && tab !== "sleep" ? { tab } : {}), ...(range && range !== "day" ? { range } : {}) };
+    const range = SLEEP_RANGES.find((r) => r === s["range"]);
+    return { ...(tab && tab !== "sleep" ? { tab } : {}), ...(range && range !== "day" ? { range } : {}), ...(s["log"] === true || s["log"] === "true" ? { log: true as const } : {}) };
   },
   head: () => ({ meta: [{ title: "Wellness — D-Atlas" }, { name: "description", content: "Log sleep, physical activity and exercise sessions, and keep daily wellness habits." }] }),
   component: WellnessPage,
@@ -80,7 +77,7 @@ function WellnessPage() {
 }
 
 function SleepTab() {
-  const { range = "day" } = Route.useSearch();
+  const { range = "day", log } = Route.useSearch();
   const navigate = Route.useNavigate();
   const sleep = useSleep();
   const save = useSaveSleep();
@@ -108,62 +105,26 @@ function SleepTab() {
     });
 
   const rows = sleep.data ?? [];
+  // Arriving from Home's "Log last night" opens the form straight away, once.
+  const loaded = sleep.data !== undefined;
+  useEffect(() => {
+    if (!log || !loaded) return;
+    openForm(rows.find((r) => r.sleep_date === today) ?? null);
+    void navigate({ to: ".", search: range === "day" ? {} : { range }, replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [log, loaded]);
   const hours = Number(form.hours);
   const valid = form.hours !== "" && hours > 0 && hours <= 24;
 
   if (sleep.error) return <LoadError error={sleep.error} onRetry={() => void sleep.refetch()} />;
   if (sleep.isLoading) return <LoadingBlocks />;
 
-  const summary = sleepSummary(
-    rows.map((r) => ({ sleep_date: r.sleep_date, hours: Number(r.hours) })),
-    today,
-    range,
-  );
   const lastNight = rows.find((r) => r.sleep_date === today) ?? null;
-  const detail =
-    range !== "day"
-      ? `${summary.nights} of ${summary.span} nights logged`
-      : !lastNight
-        ? "Not logged yet"
-        : lastNight.bedtime && lastNight.wake_time
-          ? `${lastNight.bedtime.slice(0, 5)} to ${lastNight.wake_time.slice(0, 5)}`
-          : prettyDate(today);
 
   return (
     <div className="space-y-4">
       <Card>
-        <div className="mb-6 grid grid-cols-3 gap-1 rounded-full border border-border p-1" role="group" aria-label="Sleep period">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={range === r}
-              onClick={() => void navigate({ to: ".", search: r === "day" ? {} : { range: r }, replace: true })}
-              className={cn(
-                "h-9 rounded-full text-xs font-medium capitalize transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                range === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-col items-center text-center">
-          <ProgressRing
-            value={summary.pct}
-            size={184}
-            stroke={8}
-            label={summary.hours === null ? `${RANGE_TITLE[range]}: no sleep logged` : `${RANGE_TITLE[range]}: ${summary.hours} hours, ${summary.pct}% of the ${SLEEP_GOAL_HOURS} hour goal`}
-          >
-            <span className="text-4xl font-light tabular-nums tracking-tight">
-              {summary.hours === null ? "–" : summary.hours}
-              {summary.hours === null ? null : <span className="text-lg text-muted-foreground"> h</span>}
-            </span>
-            <span className="mt-1 text-xs text-muted-foreground">{summary.pct === null ? "No sleep logged" : `${summary.pct}% of ${SLEEP_GOAL_HOURS} h goal`}</span>
-          </ProgressRing>
-          <p className="mt-5 text-sm font-medium">{RANGE_TITLE[range]}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-        </div>
+        <SleepCircle rows={rows} today={today} range={range} onRange={(r) => void navigate({ to: ".", search: r === "day" ? {} : { range: r }, replace: true })} />
         <Button className="mt-5 w-full" onClick={() => openForm(lastNight)}>
           {lastNight ? <Pencil aria-hidden="true" /> : <Moon aria-hidden="true" />} {lastNight ? "Edit last night" : "Log last night"}
         </Button>

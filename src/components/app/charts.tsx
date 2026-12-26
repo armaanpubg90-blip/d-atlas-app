@@ -93,3 +93,26 @@ export function Delta({ current, previous, unit = "", suffix }: { current: numbe
     </span>
   );
 }
+
+export type DotState = "done" | "missed" | "off";
+
+/** One day of a habit: solid when done, hollow when missed, a faint speck when the day doesn't count. Today gets an outer ring. */
+export function HabitDot({ state, today = false, small = false }: { state: DotState; today?: boolean; small?: boolean }) {
+  const dot = small ? "size-4" : "size-5";
+  return (
+    <span
+      className={cn(
+        "flex items-center justify-center rounded-full transition-transform duration-200 group-active:scale-90",
+        small ? "size-6" : "size-7",
+        today ? "outline-2 outline-offset-2 outline-primary" : "",
+      )}
+    >
+      <span
+        className={cn(
+          "rounded-full transition-all duration-300",
+          state === "done" ? `${dot} bg-primary shadow-[0_0_10px] shadow-primary/40` : state === "missed" ? `${dot} border-2 border-muted-foreground/70` : "size-1.5 bg-muted-foreground/40",
+        )}
+      />
+    </span>
+  );
+}

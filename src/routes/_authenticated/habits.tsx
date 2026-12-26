@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { addMonths, endOfMonth, format, getDay, startOfMonth, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, Flame, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { ProgressBar } from "@/components/app/charts";
+import { HabitDot, ProgressBar } from "@/components/app/charts";
 import { categoryLabel, HabitDialog } from "@/components/app/habit-dialog";
 import { Card, CardTitle, CheckToggle, ConfirmDelete, Empty, LoadError, LoadingBlocks, PageHeader, Stat } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -83,9 +83,11 @@ function HabitsPage() {
                         <span className="sr-only"> day streak</span>
                       </span>
                     </div>
-                    <div className="mt-3 flex gap-1.5 pl-10" aria-label="Last 7 days">
+                    <div className="mt-2 grid grid-cols-7 gap-1 pl-10" role="group" aria-label="Last 7 days">
                       {last7.map((day) => {
                         const d = isDone(index, h.id, day);
+                        const first = index.habitStart.get(h.id);
+                        const tracked = d || first === undefined || day >= first;
                         return (
                           <button
                             key={day}
@@ -94,14 +96,10 @@ function HabitsPage() {
                             aria-checked={d}
                             aria-label={`${h.name} on ${format(fromKey(day), "EEEE d MMMM")}`}
                             onClick={() => toggle.mutate({ habitId: h.id, day, done: !d })}
-                            className={cn(
-                              "flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md border text-[10px] leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                              d ? "border-primary/40 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:border-input",
-                              day === today ? "ring-1 ring-border" : "",
-                            )}
+                            className="group flex h-14 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <span>{format(fromKey(day), "EEEEE")}</span>
-                            <span className="mt-1 tabular-nums">{format(fromKey(day), "d")}</span>
+                            <span className={cn("text-[10px] leading-none", day === today ? "font-medium text-foreground" : "text-muted-foreground")}>{format(fromKey(day), "EEEEE")}</span>
+                            <HabitDot small state={d ? "done" : tracked ? "missed" : "off"} today={day === today} />
                           </button>
                         );
                       })}
@@ -167,11 +165,6 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
   const canGoNext = toKey(addMonths(month, 1)) <= today;
   const firstDay = index.habitStart.get(habit.id);
   const [picked, setPicked] = useState<string | null>(null);
-  useEffect(() => {
-    if (!picked) return;
-    const t = window.setTimeout(() => setPicked(null), 3000);
-    return () => window.clearTimeout(t);
-  }, [picked]);
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -189,13 +182,19 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
 
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
+            <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => {
+              setPicked(null);
+              setMonth(addMonths(month, -1));
+            }}>
               <ChevronLeft aria-hidden="true" />
             </Button>
             <p className="text-sm font-medium" aria-live="polite">
               {format(month, "MMMM yyyy")}
             </p>
-            <Button variant="ghost" size="icon-sm" aria-label="Next month" disabled={!canGoNext} onClick={() => setMonth(addMonths(month, 1))}>
+            <Button variant="ghost" size="icon-sm" aria-label="Next month" disabled={!canGoNext} onClick={() => {
+              setPicked(null);
+              setMonth(addMonths(month, 1));
+            }}>
               <ChevronRight aria-hidden="true" />
             </Button>
           </div>
@@ -226,25 +225,22 @@ function HabitDetail({ habit, index, onClose, onEdit, onDelete }: { habit: Habit
                   }}
                   className="group flex aspect-square items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className={cn("flex size-7 items-center justify-center rounded-full transition-transform duration-200 group-active:scale-90", day === today ? "ring-1 ring-primary/70" : "")}>
-                    <span
-                      className={cn(
-                        "rounded-full transition-all duration-300",
-                        done ? "size-4 bg-primary" : tracked ? "size-4 border border-muted-foreground/60" : "size-1.5 bg-muted-foreground/30",
-                      )}
-                    />
-                  </span>
+                  <HabitDot state={done ? "done" : tracked ? "missed" : "off"} today={day === today} />
                 </button>
               );
             })}
           </div>
           <p className="mt-2 h-4 text-center text-xs tabular-nums text-foreground" aria-live="polite">
-            {picked ? `${format(fromKey(picked), "EEE d MMMM")} · ${isDone(index, habit.id, picked) ? "Done" : "Not done"}` : ""}
+            {picked
+              ? `${format(fromKey(picked), "EEE d MMMM")} · ${isDone(index, habit.id, picked) ? "Done" : "Not done"}`
+              : thisMonth.due > 0
+                ? `${thisMonth.done} done · ${thisMonth.due - thisMonth.done} missed`
+                : ""}
           </p>
           <div className="mt-2 flex items-center justify-center gap-4 text-[11px] text-muted-foreground" aria-hidden="true">
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" /> Done</span>
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-muted-foreground/60" /> Missed</span>
-            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-muted-foreground/30" /> Not counted</span>
+            <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-primary" /> Done</span>
+            <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-muted-foreground/70" /> Missed</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-muted-foreground/40" /> Not counted</span>
           </div>
           <div className="mt-4">
             <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">

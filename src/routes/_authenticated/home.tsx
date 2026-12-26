@@ -1,18 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format, startOfWeek } from "date-fns";
-import { BookOpen, ChevronRight, Flame, HeartPulse, LineChart, ListChecks, NotebookPen, Plus, X } from "lucide-react";
+import { BookOpen, ChevronRight, Flame, HeartPulse, LineChart, ListChecks, Moon, NotebookPen, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { BarChart, ProgressRing } from "@/components/app/charts";
+import { SleepCircle, SLEEP_RANGES } from "@/components/app/sleep-circle";
 import { Card, CardTitle, CheckToggle, Empty, LoadError, LoadingBlocks } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAddTask, useDataset, useDeleteTask, useHabits, useProfile, useTasks, useToggleCompletion, useToggleTask, useUpdateProfile, type Profile } from "@/lib/data";
+import { useAddTask, useDataset, useDeleteTask, useHabits, useProfile, useSleep, useTasks, useToggleCompletion, useToggleTask, useUpdateProfile, type Profile } from "@/lib/data";
 import { fromKey, keysBetween, shiftKey, shortDate, todayKey, toKey } from "@/lib/dates";
 import { pickNextQuote, quoteById, type Quote } from "@/lib/quotes";
-import { dayProgress, isDone, overallStreak } from "@/lib/stats";
+import { dayProgress, isDone, overallStreak, type SleepRange } from "@/lib/stats";
 
 export const Route = createFileRoute("/_authenticated/home")({
+  validateSearch: (s: Record<string, unknown>): { sleep?: SleepRange } => {
+    const range = SLEEP_RANGES.find((r) => r === s["sleep"]);
+    return range && range !== "day" ? { sleep: range } : {};
+  },
   head: () => ({ meta: [{ title: "Home — D-Atlas" }, { name: "description", content: "Your day at a glance: habits, tasks, streak and weekly progress." }] }),
   component: HomePage,
 });
@@ -54,6 +59,9 @@ const QUICK = [
 
 function HomePage() {
   const { user } = Route.useRouteContext();
+  const { sleep: sleepRange = "day" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const sleep = useSleep();
   const profile = useProfile();
   const { index, isLoading, error, refetch } = useDataset();
   const habits = useHabits();
@@ -77,6 +85,7 @@ function HomePage() {
   const overdue = (tasks.data ?? []).filter((t) => t.due_on < today && t.completed_at === null);
   const completedTasks = todayTasks.filter((t) => t.completed_at !== null).length;
   const pendingTasks = todayTasks.length - completedTasks + overdue.length;
+  const loggedLastNight = (sleep.data ?? []).some((r) => r.sleep_date === today);
   const weekStart = toKey(startOfWeek(now, { weekStartsOn: 1 }));
   const week = keysBetween(weekStart, shiftKey(weekStart, 6));
 
@@ -127,6 +136,30 @@ function HomePage() {
                 </div>
               </div>
             </div>
+          </Card>
+
+          <Card>
+            <CardTitle
+              aside={
+                <Link to="/wellness" className="inline-flex min-h-6 items-center gap-0.5 hover:text-foreground">
+                  Sleep log <ChevronRight className="size-3" aria-hidden="true" />
+                </Link>
+              }
+            >
+              Sleep
+            </CardTitle>
+            <SleepCircle
+              rows={sleep.data ?? []}
+              today={today}
+              range={sleepRange}
+              size={168}
+              onRange={(r) => void navigate({ to: ".", search: r === "day" ? {} : { sleep: r }, replace: true, resetScroll: false })}
+            />
+            <Button asChild variant="outline" className="mt-5 w-full">
+              <Link to="/wellness" search={{ log: true }}>
+                {loggedLastNight ? <Pencil aria-hidden="true" /> : <Moon aria-hidden="true" />} {loggedLastNight ? "Edit last night" : "Log last night"}
+              </Link>
+            </Button>
           </Card>
 
           <Card>
