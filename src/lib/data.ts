@@ -1,11 +1,13 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import { parseSummary, type AdminSummary } from "./admin-stats";
 import { shiftKey, todayKey } from "./dates";
 import { buildIndex, type Dataset } from "./stats";
+import { track } from "./usage";
 
 export type Profile = Tables<"profiles">;
 export type Habit = Tables<"habits">;
@@ -286,6 +288,30 @@ export function useDataset() {
   return { dataset, index, isLoading, error, refetch };
 }
 
+/* ---------- admin ---------- */
+
+/** Whether the signed-in account is an admin, as answered by the database. */
+export const adminRoleQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["admin", "role", userId],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<boolean> => must(await supabase.rpc("has_role", { _user_id: userId, _role: "admin" })),
+  });
+
+/** Anonymous totals for a range of UTC days, and the day counting began. The database refuses anyone who isn't an admin. */
+export const useAdminAnalytics = (from: string, to: string) =>
+  useQuery({
+    queryKey: ["admin", "analytics", from, to],
+    queryFn: async (): Promise<{ summary: AdminSummary; recordingSince: string | null }> => {
+      const [summary, first] = await Promise.all([
+        supabase.rpc("admin_analytics_summary", { _from: from, _to: to }),
+        supabase.from("analytics_events").select("created_at").order("created_at").limit(1).maybeSingle(),
+      ]);
+      check(first);
+      return { summary: parseSummary(must(summary)), recordingSince: first.data ? new Date(first.data.created_at).toISOString().slice(0, 10) : null };
+    },
+  });
+
 /* ---------- writes ---------- */
 
 function useWrite<V>(fn: (v: V) => Promise<unknown>, invalidate: QueryKey[], success?: string) {
@@ -333,13 +359,14 @@ export function useToggleCompletion() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (v: { habitId: string; day: string; done: boolean }) => {
-      if (v.done)
+      if (v.done) {
         check(
           await supabase
             .from("habit_completions")
             .upsert({ habit_id: v.habitId, completed_on: v.day }, { onConflict: "habit_id,completed_on", ignoreDuplicates: true }),
         );
-      else check(await supabase.from("habit_completions").delete().eq("habit_id", v.habitId).eq("completed_on", v.day));
+        track("habit_completed");
+      } else check(await supabase.from("habit_completions").delete().eq("habit_id", v.habitId).eq("completed_on", v.day));
     },
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: keys.completions });
@@ -402,6 +429,7 @@ export const useSaveSleep = () =>
   useWrite(
     async ({ id, ...v }: SleepInput) => {
       check(id ? await supabase.from("sleep_logs").update(v).eq("id", id) : await supabase.from("sleep_logs").insert(v));
+      if (!id) track("sleep_logged");
     },
     [keys.sleep],
     "Sleep saved",

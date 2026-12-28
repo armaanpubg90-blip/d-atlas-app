@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { BookOpen, HeartPulse, Home, LineChart, ListChecks, NotebookPen, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, HeartPulse, Home, LineChart, ListChecks, NotebookPen, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 
 import { BrandMark } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
+import { adminRoleQuery } from "@/lib/data";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated")({
   // The session lives in the browser, so the gate and everything behind it run there.
@@ -16,7 +19,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 interface NavItem {
-  to: "/home" | "/habits" | "/journal" | "/growth" | "/profile" | "/wellness" | "/reading";
+  to: "/home" | "/habits" | "/journal" | "/growth" | "/profile" | "/wellness" | "/reading" | "/admin";
   label: string;
   icon: LucideIcon;
 }
@@ -39,7 +42,14 @@ const RAIL: NavItem[] = [
   PRIMARY[4]!,
 ];
 
+const ADMIN: NavItem = { to: "/admin", label: "Admin", icon: ShieldCheck };
+
 function AppShell() {
+  const { user } = Route.useRouteContext();
+  // Only decides whether the link shows; /admin and its data check the role themselves.
+  const isAdmin = useQuery(adminRoleQuery(user.id)).data === true;
+  const rail = isAdmin ? [...RAIL, ADMIN] : RAIL;
+  const tabs = isAdmin ? [...PRIMARY, ADMIN] : PRIMARY;
 
   return (
     <div className="min-h-dvh bg-background">
@@ -49,7 +59,7 @@ function AppShell() {
           <span className="text-sm font-medium tracking-[0.2em]">D-Atlas</span>
         </Link>
         <nav aria-label="Main" className="space-y-1">
-          {RAIL.map(({ to, label, icon: Icon }) => (
+          {rail.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}
@@ -76,8 +86,8 @@ function AppShell() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
-        <ul className="mx-auto grid max-w-2xl grid-cols-5">
-          {PRIMARY.map(({ to, label, icon: Icon }) => (
+        <ul className={cn("mx-auto grid max-w-2xl", isAdmin ? "grid-cols-6" : "grid-cols-5")}>
+          {tabs.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <Link
                 to={to}

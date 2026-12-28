@@ -33,6 +33,8 @@ use the editor.
 
 - All statistics, streaks and the monthly report are pure functions in `src/lib/stats.ts` and `src/lib/report.ts`, tested in `src/test/stats.test.ts`; screens never compute them inline. Why: one source of truth for numbers the user trusts.
 - A statistic with no underlying records is `null` and renders as "–" or a "no data" sentence, never 0% or an estimate. Why: the product promise is that nothing is fabricated.
+- Anonymous usage counting goes only through `track()` in `src/lib/usage.ts`, on the published host, with no user content or account ids. Why: previews share the live database and the owner promised private data stays private.
+- Admin figures come only from the role-checked `admin_analytics_summary` database function, grouped by UTC day, and are shaped in `src/lib/admin-stats.ts`. Why: access is enforced in the database, and the owner's totals span users in many time zones.
 - Calendar days are local `yyyy-MM-dd` strings via `src/lib/dates.ts`; never derive a day from a UTC timestamp. Why: month and streak maths must match the user's own calendar.
 - Data access goes through the hooks in `src/lib/data.ts` (browser client + row-level security, paged reads). Why: every table is private per user and responses are capped.
 - Signed-in pages live under `src/routes/_authenticated/`; the only auth listener is in `src/routes/__root.tsx`. Why: a second gate or listener causes redirect loops.
