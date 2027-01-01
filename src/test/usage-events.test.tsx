@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
-  result: { error: null as { message: string } | null },
+  result: { error: null as { message: string; code?: string } | null },
 }));
 
 vi.mock("@/lib/usage", () => ({ track: mocks.track }));
@@ -32,6 +32,12 @@ beforeEach(() => {
 });
 
 describe("engagement counting", () => {
+  it("refuses a duplicate sleep date without counting another night", async () => {
+    mocks.result = { error: { message: "duplicate", code: "23505" } };
+    const { result } = renderHook(() => useSaveSleep(), { wrapper });
+    await expect(result.current.mutateAsync(night)).rejects.toThrow("Sleep is already logged for that date");
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
   it("counts a habit once its completion is saved, and not when it is unticked", async () => {
     const { result } = renderHook(() => useToggleCompletion(), { wrapper });
     await result.current.mutateAsync({ habitId: "h", day: "2026-12-28", done: true });

@@ -428,7 +428,9 @@ export type SleepInput = Pick<TablesInsert<"sleep_logs">, "sleep_date" | "hours"
 export const useSaveSleep = () =>
   useWrite(
     async ({ id, ...v }: SleepInput) => {
-      check(id ? await supabase.from("sleep_logs").update(v).eq("id", id) : await supabase.from("sleep_logs").insert(v));
+      const result = id ? await supabase.from("sleep_logs").update(v).eq("id", id) : await supabase.from("sleep_logs").insert(v);
+      if (result.error?.code === "23505") throw new Error("Sleep is already logged for that date. Edit the existing night instead.");
+      check(result);
       if (!id) track("sleep_logged");
     },
     [keys.sleep],

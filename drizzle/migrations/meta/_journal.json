@@ -29,6 +29,20 @@
       "when": 1798457986139,
       "tag": "0003_admin_summary_unique_visitors",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798792017126,
+      "tag": "0004_unique_sleep_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798792153153,
+      "tag": "0005_private_progression_rewards",
+      "breakpoints": true
     }
   ]
 }

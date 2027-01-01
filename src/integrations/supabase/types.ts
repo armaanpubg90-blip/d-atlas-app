@@ -164,6 +164,31 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_quotes: {
+        Row: {
+          author: string
+          created_at: string
+          id: string
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string
+          created_at?: string
+          id?: string
+          text: string
+          user_id?: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       habit_completions: {
         Row: {
           completed_on: string
@@ -369,6 +394,119 @@ export type Database = {
           },
         ]
       }
+      reward_accounts: {
+        Row: {
+          accent: string
+          atlas_theme: boolean
+          rest_balance: number
+          rest_earned: number
+          selected_title: string | null
+          timezone: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent?: string
+          atlas_theme?: boolean
+          rest_balance?: number
+          rest_earned?: number
+          selected_title?: string | null
+          timezone: string
+          user_id: string
+        }
+        Update: {
+          accent?: string
+          atlas_theme?: boolean
+          rest_balance?: number
+          rest_earned?: number
+          selected_title?: string | null
+          timezone?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reward_awards: {
+        Row: {
+          award: string
+          earned_at: string
+          seen_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          award: string
+          earned_at?: string
+          seen_at?: string | null
+          user_id: string
+        }
+        Update: {
+          award?: string
+          earned_at?: string
+          seen_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reward_days: {
+        Row: {
+          day: string
+          points: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          points: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          points?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reward_entries: {
+        Row: {
+          entered_at: string
+          entry_date: string
+          entry_key: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          entered_at: string
+          entry_date: string
+          entry_key: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          entered_at?: string
+          entry_date?: string
+          entry_key?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reward_rest_days: {
+        Row: {
+          day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          user_id: string
+        }
+        Update: {
+          day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sleep_logs: {
         Row: {
           bedtime: string | null
@@ -474,6 +612,27 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      my_rewards: {
+        Args: {
+          _accent?: string
+          _ack?: boolean
+          _rest?: string
+          _theme?: boolean
+          _timezone?: string
+          _title?: string
+        }
+        Returns: Json
+      }
+      reward_daily_points: {
+        Args: {
+          _exercise: boolean
+          _habits: number
+          _journal: boolean
+          _reading: boolean
+          _sleep: boolean
+        }
+        Returns: number
       }
     }
     Enums: {

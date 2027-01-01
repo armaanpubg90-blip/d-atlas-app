@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX sleep_logs_user_date_unique ON public.sleep_logs(user_id, sleep_date);
