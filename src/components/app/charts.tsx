@@ -1,12 +1,16 @@
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 /** Circular progress. A null value renders an empty ring and a dash, never a made-up number. */
-export function ProgressRing({ value, size = 132, stroke = 8, label, children }: { value: number | null; size?: number; stroke?: number; label: string; children?: ReactNode }) {
+export function ProgressRing({ value, size = 132, stroke = 8, label, children, variant }: { value: number | null; size?: number; stroke?: number; label: string; children?: ReactNode; variant?: "Anchor" | "Iron Will" | "Momentum" | undefined }) {
+  if (variant) stroke += 3;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const shown = value ?? 0;
+  // Starts empty so the ring sweeps to its value after mounting.
+  const [shown, setShown] = useState(0);
+  useEffect(() => setShown(value ?? 0), [value]);
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={children ? label : value === null ? `${label}: no data` : `${label}: ${value}%`}>
       <svg width={size} height={size} className="-rotate-90">
@@ -16,12 +20,14 @@ export function ProgressRing({ value, size = 132, stroke = 8, label, children }:
           cy={size / 2}
           r={r}
           fill="none"
-          className="stroke-primary transition-[stroke-dashoffset] duration-700 ease-out"
+          className="stroke-primary transition-[stroke-dashoffset] duration-[400ms] ease-out"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c - (c * Math.min(shown, 100)) / 100}
         />
+        {variant === "Iron Will" ? <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-background" strokeWidth={stroke + 1} strokeDasharray={`2 ${c / 24 - 2}`} /> : null}
+        {variant === "Momentum" ? <circle cx={size / 2} cy={size / 2} r={r - stroke} fill="none" className="stroke-primary/60" strokeWidth={2} /> : null}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         {children ?? (

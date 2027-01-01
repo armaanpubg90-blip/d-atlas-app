@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { BookOpen, HeartPulse, Home, LineChart, ListChecks, NotebookPen, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 
+import { RewardNotice } from "@/components/app/rewards";
 import { BrandMark } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
-import { adminRoleQuery } from "@/lib/data";
+import { adminRoleQuery, useRewards } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -48,11 +49,13 @@ function AppShell() {
   const { user } = Route.useRouteContext();
   // Only decides whether the link shows; /admin and its data check the role themselves.
   const isAdmin = useQuery(adminRoleQuery(user.id)).data === true;
+  const accent = useRewards().data?.account.accent;
   const rail = isAdmin ? [...RAIL, ADMIN] : RAIL;
   const tabs = isAdmin ? [...PRIMARY, ADMIN] : PRIMARY;
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh bg-background" data-accent={accent}>
+      <RewardNotice />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-card/40 px-4 py-6 lg:flex">
         <Link to="/home" className="mb-8 flex items-center gap-3 px-2">
           <BrandMark />

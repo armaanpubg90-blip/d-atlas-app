@@ -80,7 +80,7 @@ function Landing() {
 
           <ul className="mt-14 divide-y divide-border border-y border-border">
             {PILLARS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 py-4">
+              <li key={title} className="reveal-on-scroll grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 py-4">
                 <Icon className="mt-0.5 size-5 text-primary" strokeWidth={1.5} aria-hidden="true" />
                 <div className="min-w-0">
                   <h2 className="text-sm font-medium text-foreground">{title}</h2>

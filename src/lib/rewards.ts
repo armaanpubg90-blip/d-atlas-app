@@ -33,8 +33,25 @@ export type Rewards = z.infer<typeof rewardSchema>;
 export const parseRewards = (value: unknown): Rewards => rewardSchema.parse(value);
 export const hasReward = (data: Rewards, name: string) => data.awards.some((a) => a.award === name);
 export const nextRank = (data: Rewards) => RANKS.find((r) => r.points > data.total);
-export const ringEnchantment = (data: Rewards) => [...ENCHANTMENTS].reverse().find((e) => hasReward(data, e.name))?.name ?? "";
 export const visibleHero = (data: Rewards) => data.titles.includes(data.account.selected_title ?? "") ? data.account.selected_title : null;
+
+/** Totals for one year. A figure with no records is null, never zero. */
+export function yearReview(rows: { points: { points: number }[]; habits: unknown[]; journal: unknown[]; reading: { pages_read: number }[]; sleep: { hours: number }[]; exercise: unknown[] }): Record<string, number | null> {
+  const count = (xs: unknown[]) => (xs.length ? xs.length : null);
+  const sum = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) : null);
+  const sleep = sum(rows.sleep.map((s) => Number(s.hours)));
+  return {
+    "Points earned": sum(rows.points.map((p) => p.points)),
+    "Habit check-ins": count(rows.habits),
+    "Journal entries": count(rows.journal),
+    "Pages read": sum(rows.reading.map((s) => s.pages_read)),
+    "Average sleep (h)": sleep === null ? null : Math.round((sleep / rows.sleep.length) * 10) / 10,
+    "Exercise sessions": count(rows.exercise),
+  };
+}
+
+/** The ring style of the highest ring Enchantment earned. */
+export const ringStyle = (data: Rewards) => (["Momentum", "Iron Will", "Anchor"] as const).find((n) => hasReward(data, n));
 
 /** File contains only the facts the owner explicitly elects to share, no account identifiers. */
 export function progressCardSvg(data: Rewards, summit = false): string {

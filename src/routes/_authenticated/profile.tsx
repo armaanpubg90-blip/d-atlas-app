@@ -4,6 +4,7 @@ import { BookOpen, ChevronRight, HeartPulse, LogOut, Smartphone, Watch } from "l
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { RewardsCollection } from "@/components/app/rewards";
 import { Card, CardTitle, Field, LoadError, LoadingBlocks, PageHeader } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,8 @@ function ProfilePage() {
               </Button>
             </form>
           </Card>
+
+          <RewardsCollection />
 
           <Card className="p-0">
             <ul className="divide-y divide-border">

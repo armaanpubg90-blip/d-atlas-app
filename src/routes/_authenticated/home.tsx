@@ -4,13 +4,15 @@ import { BookOpen, ChevronRight, Flame, HeartPulse, LineChart, ListChecks, Moon,
 import { useEffect, useRef, useState } from "react";
 
 import { BarChart, ProgressRing } from "@/components/app/charts";
+import { RewardSummary } from "@/components/app/rewards";
 import { SleepCircle, SLEEP_RANGES } from "@/components/app/sleep-circle";
 import { Card, CardTitle, CheckToggle, Empty, LoadError, LoadingBlocks } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAddTask, useDataset, useDeleteTask, useHabits, useProfile, useSleep, useTasks, useToggleCompletion, useToggleTask, useUpdateProfile, type Profile } from "@/lib/data";
+import { useAddTask, useDataset, useDeleteTask, useHabits, useProfile, useRewards, useSleep, useTasks, useToggleCompletion, useToggleTask, useUpdateProfile, type Profile } from "@/lib/data";
 import { fromKey, keysBetween, shiftKey, shortDate, todayKey, toKey } from "@/lib/dates";
 import { pickNextQuote, quoteById, type Quote } from "@/lib/quotes";
+import { ringStyle } from "@/lib/rewards";
 import { dayProgress, isDone, overallStreak, type SleepRange } from "@/lib/stats";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -67,6 +69,7 @@ function HomePage() {
   const habits = useHabits();
   const tasks = useTasks();
   const toggle = useToggleCompletion();
+  const rewards = useRewards();
   const addTask = useAddTask();
   const toggleTask = useToggleTask();
   const deleteTask = useDeleteTask();
@@ -113,7 +116,7 @@ function HomePage() {
         <>
           <Card>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
-              <ProgressRing value={progress.pct} label="Today's progress" />
+              <ProgressRing value={progress.pct} label="Today's progress" variant={rewards.data ? ringStyle(rewards.data) : undefined} />
               <div className="min-w-0 space-y-3">
                 <div>
                   <p className="eyebrow">Today</p>
@@ -137,6 +140,8 @@ function HomePage() {
               </div>
             </div>
           </Card>
+
+          <RewardSummary />
 
           <Card>
             <CardTitle

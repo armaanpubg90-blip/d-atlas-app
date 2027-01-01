@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { addMonths, format, parse, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { ChevronLeft, ChevronRight, Copy, LineChart, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { BarChart, Delta, ProgressBar, ProgressRing } from "@/components/app/charts";
@@ -40,7 +41,10 @@ function GrowthPage() {
   const thisMonth = startOfMonth(new Date());
   const month = search.month ? parse(search.month, "yyyy-MM", new Date()) : thisMonth;
 
-  const go = (nextTab: Tab, nextMonth: Date) =>
+  const [slide, setSlide] = useState("");
+  const go = (nextTab: Tab, nextMonth: Date) => {
+    const step = TABS.indexOf(nextTab) - TABS.indexOf(tab) || nextMonth.getTime() - month.getTime();
+    setSlide(step > 0 ? "animate-from-right" : "animate-from-left");
     void navigate({
       to: ".",
       search: {
@@ -49,6 +53,7 @@ function GrowthPage() {
       },
       replace: true,
     });
+  };
   const setMonth = (m: Date) => go(tab, m);
 
   return (
@@ -67,16 +72,20 @@ function GrowthPage() {
           <LoadingBlocks rows={4} />
         ) : (
           <>
-            <TabsContent value="overview">
+            <TabsContent value="overview" className={slide}>
               <Overview ds={dataset} index={index} today={today} />
             </TabsContent>
-            <TabsContent value="month">
+            <TabsContent value="month" className={slide}>
+              <div key={toKey(month)} className={slide}>
               <MonthNav month={month} max={thisMonth} onChange={setMonth} />
               <MonthDashboard cur={monthSummary(dataset, index, month, today)} prev={monthSummary(dataset, index, subMonths(month, 1), today)} month={month} today={today} />
+              </div>
             </TabsContent>
-            <TabsContent value="report">
+            <TabsContent value="report" className={slide}>
+              <div key={toKey(month)} className={slide}>
               <MonthNav month={month} max={thisMonth} onChange={setMonth} />
               <MonthReport cur={monthSummary(dataset, index, month, today)} prev={monthSummary(dataset, index, subMonths(month, 1), today)} month={month} />
+              </div>
             </TabsContent>
           </>
         )}

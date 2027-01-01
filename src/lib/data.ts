@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { parseSummary, type AdminSummary } from "./admin-stats";
 import { shiftKey, todayKey } from "./dates";
+import { parseRewards, yearReview, type Rewards } from "./rewards";
 import { buildIndex, type Dataset } from "./stats";
 import { track } from "./usage";
 
@@ -66,6 +67,8 @@ export const keys = {
   sessions: ["sessions"] as QueryKey,
   lessons: ["lessons"] as QueryKey,
   reflections: ["reflections"] as QueryKey,
+  rewards: ["rewards"] as QueryKey,
+  quotes: ["custom-quotes"] as QueryKey,
 };
 
 /* ---------- reads ---------- */
@@ -322,7 +325,7 @@ function useWrite<V>(fn: (v: V) => Promise<unknown>, invalidate: QueryKey[], suc
       if (success) toast.success(success);
     },
     onError: (e: Error) => toast.error("That didn't save", { description: e.message }),
-    onSettled: () => Promise.all(invalidate.map((k) => qc.invalidateQueries({ queryKey: k }))),
+    onSettled: () => Promise.all([...invalidate, keys.rewards].map((k) => qc.invalidateQueries({ queryKey: k }))),
   });
 }
 
@@ -381,7 +384,7 @@ export function useToggleCompletion() {
       if (ctx?.before) qc.setQueryData(keys.completions, ctx.before);
       toast.error("That didn't save", { description: e.message });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.completions }),
+    onSettled: () => Promise.all([keys.completions, keys.rewards].map((k) => qc.invalidateQueries({ queryKey: k }))),
   });
 }
 
@@ -514,3 +517,68 @@ export const useDeleteLesson = () =>
   useWrite(async (id: string) => {
     check(await supabase.from("book_lessons").delete().eq("id", id));
   }, [keys.lessons]);
+
+/* ---------- rewards (calculated by the database) ---------- */
+
+interface RewardChange {
+  _rest?: string;
+  _title?: string;
+  _accent?: string;
+  _theme?: boolean;
+  _ack?: boolean;
+}
+
+const callRewards = async (change: RewardChange = {}): Promise<Rewards> =>
+  parseRewards(must(await supabase.rpc("my_rewards", { _timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...change })));
+
+export const useRewards = () => useQuery({ queryKey: keys.rewards, queryFn: () => callRewards() });
+
+export function useRewardAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: callRewards,
+    onSuccess: (data) => qc.setQueryData(keys.rewards, data),
+    onError: (e: Error) => toast.error("That didn't save", { description: e.message }),
+  });
+}
+
+export const useCustomQuotes = () =>
+  useQuery({
+    queryKey: keys.quotes,
+    queryFn: () =>
+      readAll<Tables<"custom_quotes">>((a, b) =>
+        supabase.from("custom_quotes").select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(a, b),
+      ),
+  });
+
+export const useSaveCustomQuote = () =>
+  useWrite(
+    async (v: { text: string; author: string }) => {
+      check(await supabase.from("custom_quotes").insert(v));
+    },
+    [keys.quotes],
+    "Quote saved",
+  );
+
+export const useDeleteCustomQuote = () =>
+  useWrite(async (id: string) => {
+    check(await supabase.from("custom_quotes").delete().eq("id", id));
+  }, [keys.quotes]);
+
+export const useRewardYear = (year: number) =>
+  useQuery({
+    queryKey: [...keys.rewards, "year", year],
+    queryFn: async () => {
+      const from = `${year}-01-01`;
+      const to = `${year}-12-31`;
+      const [points, habits, journal, reading, sleep, exercise] = await Promise.all([
+        readAll<{ points: number }>((a, b) => supabase.from("reward_days").select("points", { count: "exact" }).gte("day", from).lte("day", to).order("day").range(a, b)),
+        readAll<{ id: string }>((a, b) => supabase.from("habit_completions").select("id", { count: "exact" }).gte("completed_on", from).lte("completed_on", to).order("id").range(a, b)),
+        readAll<{ id: string }>((a, b) => supabase.from("journal_entries").select("id", { count: "exact" }).gte("entry_date", from).lte("entry_date", to).order("id").range(a, b)),
+        readAll<{ pages_read: number }>((a, b) => supabase.from("reading_sessions").select("pages_read", { count: "exact" }).gte("session_date", from).lte("session_date", to).order("id").range(a, b)),
+        readAll<{ hours: number }>((a, b) => supabase.from("sleep_logs").select("hours", { count: "exact" }).gte("sleep_date", from).lte("sleep_date", to).order("id").range(a, b)),
+        readAll<{ id: string }>((a, b) => supabase.from("activity_logs").select("id", { count: "exact" }).eq("kind", "exercise").gte("activity_date", from).lte("activity_date", to).order("id").range(a, b)),
+      ]);
+      return yearReview({ points, habits, journal, reading, sleep, exercise });
+    },
+  });
