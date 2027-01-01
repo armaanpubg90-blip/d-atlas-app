@@ -207,6 +207,26 @@
   animation: from-left 0.3s ease-out both;
 }
 
+@utility animate-trail {
+  stroke-dasharray: 1;
+  animation: trail 0.4s ease-out both;
+}
+
+@utility animate-here {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: here 2s ease-out 3;
+}
+
+@keyframes trail {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes here {
+  from { transform: scale(0.5); opacity: 1; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
 @keyframes from-right {
   from { opacity: 0; transform: translateX(20px); }
 }

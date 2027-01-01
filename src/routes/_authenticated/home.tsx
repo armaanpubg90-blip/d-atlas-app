@@ -4,7 +4,7 @@ import { BookOpen, ChevronRight, Flame, HeartPulse, LineChart, ListChecks, Moon,
 import { useEffect, useRef, useState } from "react";
 
 import { BarChart, ProgressRing } from "@/components/app/charts";
-import { RewardSummary } from "@/components/app/rewards";
+import { AtlasMap } from "@/components/app/atlas-map";
 import { SleepCircle, SLEEP_RANGES } from "@/components/app/sleep-circle";
 import { Card, CardTitle, CheckToggle, Empty, LoadError, LoadingBlocks } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -101,6 +101,8 @@ function HomePage() {
         </h1>
       </header>
 
+      <AtlasMap />
+
       <figure className="surface min-h-28 px-5 py-6" aria-live="polite">
         {quote ? (
           <div key={quote.id} className="animate-quote">
@@ -140,8 +142,6 @@ function HomePage() {
               </div>
             </div>
           </Card>
-
-          <RewardSummary />
 
           <Card>
             <CardTitle

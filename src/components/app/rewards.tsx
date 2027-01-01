@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Award, ChevronRight, Lock } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Award, Lock } from "lucide-react";
 import { Card, CardTitle, LoadError, LoadingBlocks } from "./ui";
 import { ProgressBar } from "./charts";
 import { Button } from "@/components/ui/button";
@@ -31,14 +30,6 @@ export function RewardNotice() {
       {action.error && <p role="alert" className="text-sm text-destructive">Could not save the acknowledgement. Try again.</p>}
     </DialogContent>
   </Dialog>;
-}
-
-export function RewardSummary() {
-  const q = useRewards();
-  if (q.error) return <Card><p className="text-sm text-muted-foreground">Points could not load.</p><Button variant="ghost" onClick={() => void q.refetch()}>Retry points</Button></Card>;
-  if (!q.data) return <LoadingBlocks rows={1} />;
-  const d = q.data;
-  return <Card><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div><p className="eyebrow">{d.rank}</p><p className="mt-2 text-2xl tabular-nums">{d.daily}<span className="text-sm text-muted-foreground"> / 110 today</span></p><p className="mt-1 text-xs text-muted-foreground">{d.total.toLocaleString()} earned points · {d.streak} day protected streak</p></div><Link to="/profile" className="inline-flex min-h-11 items-center text-sm text-primary">Collection <ChevronRight className="size-4" /></Link></div>{visibleHero(d) && <p className="mt-3 text-sm text-primary">{visibleHero(d)}</p>}</Card>;
 }
 
 export function RewardsCollection() {

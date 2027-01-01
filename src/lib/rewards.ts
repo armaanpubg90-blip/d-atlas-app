@@ -35,6 +35,14 @@ export const hasReward = (data: Rewards, name: string) => data.awards.some((a) =
 export const nextRank = (data: Rewards) => RANKS.find((r) => r.points > data.total);
 export const visibleHero = (data: Rewards) => data.titles.includes(data.account.selected_title ?? "") ? data.account.selected_title : null;
 
+/** Which rank camp has been reached, and how far (0 to 1) toward the next. */
+export function campProgress(total: number): { camp: number; part: number } {
+  let camp = 0;
+  while (camp + 1 < RANKS.length && total >= RANKS[camp + 1]!.points) camp++;
+  const next = RANKS[camp + 1];
+  return { camp, part: next ? Math.max(0, total - RANKS[camp]!.points) / (next.points - RANKS[camp]!.points) : 0 };
+}
+
 /** Totals for one year. A figure with no records is null, never zero. */
 export function yearReview(rows: { points: { points: number }[]; habits: unknown[]; journal: unknown[]; reading: { pages_read: number }[]; sleep: { hours: number }[]; exercise: unknown[] }): Record<string, number | null> {
   const count = (xs: unknown[]) => (xs.length ? xs.length : null);
